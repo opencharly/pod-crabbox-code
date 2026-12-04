@@ -24,10 +24,9 @@ ssh crabbox@<lease> crabbox-start-code
 
 - `charly.yml` — the `pod-crabbox-code` image (pinned base image + entrypoint).
 - `candy/` — the variant's own layer: packages, files and `check:` steps.
-- `.github/workflows/tag-on-merge.yml` — CalVer tag + `CHANGELOG/` on merge.
+- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 - `.github/workflows/image.yml` — builds on `pull_request` and publishes at the merge
   tag, so the image tag equals the git tag.
-- `CHANGELOG/` — per-CalVer history.
 
 ## Related
 
