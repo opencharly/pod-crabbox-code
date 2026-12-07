@@ -90,9 +90,6 @@ check-pod-crabbox-code-serves:
         lifecycle: test
         description: >-
             R10 witness for the pod-crabbox-code lease image: a disposable container built from the image runs the base lease's direct-mode entrypoint, and the bed drives the editor in three steps — ABSENCE (code-server is installed but not serving, and the lease refuses the key), PERFORM (the shared bootstrap consumes authorized_keys, lease.env and bootstrap.sh, and the lease user starts `crabbox-start-code` over SSH), and PRESENCE (the installed release answers over HTTP on its loopback-only 8080 — health endpoint and workbench page — with the listening process owned by uid 1000, and the lease holds over SSH as `crabbox` on 2222 with passwordless sudo and `/usr/local/libexec/crabbox/ready` exiting 0). A missing release, a starter that does not serve, a public bind, an unapplied input, a missing listener, login user, sudo grant or readiness hook fails the bed; a venue that is not answering fails the absence step instead of reading as "nothing started yet". The containerd LEASE venue (opencharly/charly#1109) and the Docker-compatible socket (opencharly/pod-crabbox-nested#1) are explicitly not claimed.
-        volume:
-            - name: lease-inputs
-              type: volume
         plan:
             - check: absence — the editor is installed but NOT serving, and the lease refuses the freshly generated key
               id: code-server-absent-before-start
@@ -118,10 +115,9 @@ check-pod-crabbox-code-serves:
                     if [ -n "$pids" ]; then
                       kill -KILL $pids 2>/dev/null || true
                     fi
-                    # The plan runs at every check-live pass, and after
-                    # `charly update` the container is rebuilt while the named
-                    # input volume survives. The bed must measure its OWN
-                    # perform, never a leftover one.
+                    # The plan runs at every check-live pass. The `/crabbox` inputs
+                    # live in the container and are rewritten on every pass, so the
+                    # bed measures its OWN perform, never a leftover one.
                     rm -f /crabbox/authorized_keys /crabbox/lease.env /crabbox/bootstrap.sh
                     # The contract user's home is the passwd entry's field, never a
                     # hardcoded /home/crabbox: this base adopts uid 1000 from the
