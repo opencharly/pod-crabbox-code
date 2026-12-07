@@ -16,9 +16,9 @@ code-server:
         # The lease SSH port is the base image's own contract. An OCI base does not
         # carry its candy chain's ports across the boundary, so the published number
         # is restated here (one number, taken from the base image's label).
-        port:
-            - 2222
-
+        provide:
+            endpoint:
+                port-2222: {port: 2222}
         plan:
             - run: install the pinned code-server release
               download: "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server-${CODE_SERVER_VERSION}-linux-amd64.tar.gz"
@@ -44,37 +44,33 @@ code-server:
               id: code-server-binary
               exit_status: 0
               command: >-
-                  test -x /usr/local/lib/code-server/bin/code-server
+                test -x /usr/local/lib/code-server/bin/code-server
             - check: code-server reports the pinned version
               id: code-server-version
               exit_status: 0
               stdout:
-                  - contains: "4.144.0"
+                - contains: "4.144.0"
               command: >-
-                  /usr/local/lib/code-server/bin/code-server --version
+                /usr/local/lib/code-server/bin/code-server --version
             - check: the start wrapper binds loopback only and is executable
               id: code-server-wrapper
               exit_status: 0
               command: >-
-                  test -x /usr/local/bin/crabbox-start-code &&
-                  grep -q -- '--bind-addr 127.0.0.1:8080' /usr/local/bin/crabbox-start-code
+                test -x /usr/local/bin/crabbox-start-code && grep -q -- '--bind-addr 127.0.0.1:8080' /usr/local/bin/crabbox-start-code
             # The base is a published OCI artifact, so its contract is probed here at
             # THIS image's boundary — not re-implemented, and not assumed from the tag.
             - check: the inherited lease SSH contract is present (sshd, bootstrap, readiness hook)
               id: code-server-lease-binaries
               exit_status: 0
               command: >-
-                  test -x /usr/sbin/sshd &&
-                  test -x /usr/local/libexec/crabbox/bootstrap.sh &&
-                  test -x /usr/local/libexec/crabbox/ready
+                test -x /usr/sbin/sshd && test -x /usr/local/libexec/crabbox/bootstrap.sh && test -x /usr/local/libexec/crabbox/ready
             - check: the inherited lease login user is crabbox at uid 1000
               id: code-server-lease-user
               exit_status: 0
               command: >-
-                  test "$(getent passwd 1000 | cut -d: -f1)" = crabbox
+                test "$(getent passwd 1000 | cut -d: -f1)" = crabbox
             - check: the inherited SSH drop-in names port 2222 and sshd parses it
               id: code-server-lease-sshd
               exit_status: 0
               command: >-
-                  grep -qx 'Port 2222' /etc/ssh/sshd_config.d/99-crabbox.conf &&
-                  /usr/sbin/sshd -t
+                grep -qx 'Port 2222' /etc/ssh/sshd_config.d/99-crabbox.conf && /usr/sbin/sshd -t
